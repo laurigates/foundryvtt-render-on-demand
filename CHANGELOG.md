@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.7...foundryvtt-render-on-demand-v0.1.8) (2026-11-29)
+
+
+### Miscellaneous
+
+* **deps:** update dependency @biomejs/biome to v2.6.9 ([#24](https://github.com/laurigates/foundryvtt-render-on-demand/issues/24)) ([caa6ad2](https://github.com/laurigates/foundryvtt-render-on-demand/commit/caa6ad2c4b4840410c6237633bd8ac2af5feae89))
+
 ## [0.1.7](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.6...foundryvtt-render-on-demand-v0.1.7) (2026-11-28)
 
 
