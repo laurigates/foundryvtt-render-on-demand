@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.8...foundryvtt-render-on-demand-v0.1.9) (2026-12-05)
+
+
+### Miscellaneous
+
+* **deps:** update dependency vitest to v4 [security] ([#21](https://github.com/laurigates/foundryvtt-render-on-demand/issues/21)) ([ce4aec6](https://github.com/laurigates/foundryvtt-render-on-demand/commit/ce4aec69ad1516820818361500baf15ec2239bea))
+
 ## [0.1.8](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.7...foundryvtt-render-on-demand-v0.1.8) (2026-11-29)
 
 
