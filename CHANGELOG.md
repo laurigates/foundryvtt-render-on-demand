@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.10](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.9...foundryvtt-render-on-demand-v0.1.10) (2026-12-23)
+
+
+### Miscellaneous
+
+* **claude:** reconcile Claude Code config with the repo baseline ([#28](https://github.com/laurigates/foundryvtt-render-on-demand/issues/28)) ([0d740c7](https://github.com/laurigates/foundryvtt-render-on-demand/commit/0d740c7cdf9c02dc07e4bf5c35806373a57f1d8e))
+
 ## [0.1.9](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.8...foundryvtt-render-on-demand-v0.1.9) (2026-12-05)
 
 
