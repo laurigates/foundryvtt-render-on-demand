@@ -4,7 +4,9 @@ coverage/
 *.log
 
 # Editor
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 *.swp
 
@@ -18,3 +20,8 @@ NOTES.local.md
 
 # Claude Code local (machine-specific) settings
 .claude/settings.local.json
+
+# Claude Code runtime state (managed by /configure:gitignore)
+.claude/worktrees/
+/worktrees/
+.claude/scheduled_tasks.lock
