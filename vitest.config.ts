@@ -8,7 +8,7 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.d.ts'],
       // Just below today's level; raise them as tests are added.
-      thresholds: { statements: 10, branches: 5, functions: 15, lines: 10 },
+      thresholds: { statements: 10, branches: 5, functions: 15, lines: 14 },
     },
   },
 });
