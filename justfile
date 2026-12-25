@@ -28,5 +28,13 @@ format:
 test:
     bun run test
 
-# Typecheck + build + lint + test — the local CI gate.
-check: typecheck build lint test
+# Run the Vitest suite with coverage; fails below the thresholds in vitest.config.ts.
+coverage:
+    bun run test:coverage
+
+# Remove build and coverage output.
+clean:
+    rm -rf dist coverage
+
+# Typecheck + build + lint + tests with coverage — the local CI gate.
+check: typecheck build lint coverage

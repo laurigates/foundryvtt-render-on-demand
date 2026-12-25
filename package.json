@@ -12,8 +12,9 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "check": "bun run typecheck && bun run build && bun run lint && bun run test"
+    "check": "bun run typecheck && bun run build && bun run lint && bun run test:coverage"
   },
   "keywords": [
     "foundryvtt",
@@ -24,6 +25,7 @@
   "license": "MIT",
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@vitest/coverage-v8": "4.1.11",
     "typescript": "5.9.3",
     "vite": "6.4.6",
     "vite-plugin-static-copy": "2.3.2",
