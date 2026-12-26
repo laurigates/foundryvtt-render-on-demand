@@ -7,8 +7,8 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.d.ts'],
-      // Just below today's level; raise them as tests are added.
-      thresholds: { statements: 10, branches: 5, functions: 15, lines: 14 },
+      // Just below today's level (100%).
+      thresholds: { statements: 95, branches: 95, functions: 95, lines: 95 },
     },
   },
 });
