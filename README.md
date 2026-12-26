@@ -153,6 +153,7 @@ environment.
 
 ```
 bun install
+pre-commit install  # once per clone; runs the hooks on every commit
 just check        # typecheck + build + lint + test (the CI gate)
 just dev          # Vite dev server with HMR, proxying to Foundry on :30000
 ```
