@@ -29,6 +29,10 @@ A FoundryVTT v13 module (settings + lifecycle hooks), built with Vite + TypeScri
   to load.
 - **Do not commit `dist/`.** It is a build artifact (git-ignored); CI builds it
   for releases.
+- **Tests must catch bugs, not just run code.** `just mutation` (Stryker, about
+  30 s) changes `src/` in small ways and reports each change no test noticed. CI
+  runs it when `src/` or `tests/` change and fails below 90%. Most survivors
+  left are optional chaining (`?.`) on Foundry globals in `gate.ts`.
 - **`just check` is the gate.** Typecheck + build + lint + test must pass before
   pushing.
 

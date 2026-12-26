@@ -12,6 +12,7 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "test": "vitest run",
+    "test:mutation": "stryker run",
     "test:watch": "vitest",
     "check": "bun run typecheck && bun run build && bun run lint && bun run test"
   },
@@ -24,6 +25,8 @@
   "license": "MIT",
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "typescript": "5.9.3",
     "vite": "6.4.6",
     "vite-plugin-static-copy": "2.3.2",
