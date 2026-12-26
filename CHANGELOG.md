@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.11](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.10...foundryvtt-render-on-demand-v0.1.11) (2026-12-26)
+
+
+### Miscellaneous
+
+* adopt the shared tooling standard ([#32](https://github.com/laurigates/foundryvtt-render-on-demand/issues/32)) ([c499595](https://github.com/laurigates/foundryvtt-render-on-demand/commit/c499595698f8dbb142ab6626512eec1c0c4a8721))
+
 ## [0.1.10](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.9...foundryvtt-render-on-demand-v0.1.10) (2026-12-23)
 
 
