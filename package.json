@@ -13,6 +13,7 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run",
     "test:watch": "vitest",
     "check": "bun run typecheck && bun run build && bun run lint && bun run test:coverage"
   },
@@ -26,6 +27,8 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@vitest/coverage-v8": "4.1.11",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "typescript": "5.9.3",
     "vite": "6.4.6",
     "vite-plugin-static-copy": "2.3.2",

@@ -20,6 +20,10 @@ typecheck:
 lint:
     bun run lint
 
+# Check that the tests catch bugs: Stryker breaks src/ one small change at a time.
+mutation *args:
+    bun run test:mutation {{args}}
+
 # Auto-format + auto-fix with biome.
 format:
     bun run lint:fix

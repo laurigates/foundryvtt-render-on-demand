@@ -1,0 +1,44 @@
+name: Mutation tests
+
+# Stryker changes src/ in small ways and checks that some test fails for each.
+# Fails below the "break" threshold in stryker.config.json.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "bun.lock"
+      - "package.json"
+      - "stryker.config.json"
+      - "vitest.config.ts"
+      - ".github/workflows/mutation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stryker:
+    name: Mutation tests (Stryker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2.2.0
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Run Stryker
+        run: bun run test:mutation --reporters clear-text,html
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 14
