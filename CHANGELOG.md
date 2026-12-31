@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.11...foundryvtt-render-on-demand-v0.1.12) (2026-12-31)
+
+
+### Bug Fixes
+
+* keep rendering through animations the gate froze on v14 ([#35](https://github.com/laurigates/foundryvtt-render-on-demand/issues/35)) ([a9ff348](https://github.com/laurigates/foundryvtt-render-on-demand/commit/a9ff34881464ec8db031415bf2dd310340e7827a))
+
 ## [0.1.11](https://github.com/laurigates/foundryvtt-render-on-demand/compare/foundryvtt-render-on-demand-v0.1.10...foundryvtt-render-on-demand-v0.1.11) (2026-12-26)
 
 
