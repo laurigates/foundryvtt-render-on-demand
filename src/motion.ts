@@ -14,8 +14,8 @@ const SHAKE = Symbol.for('foundry.canvas.animation.CanvasShakeEffect');
 /** Token ring effect bits that animate: pulse, gradient, wave, invisibility. */
 const ANIMATED_RING_EFFECTS = 2 | 4 | 8 | 16;
 
-/** How far below the stage to look: primary-group meshes sit four levels down. */
-const MAX_DEPTH = 4;
+/** How far below the stage to look: token and tile meshes sit five levels down. */
+const MAX_DEPTH = 5;
 
 const isPlaying = (media: any): boolean => media?.paused === false;
 
@@ -76,13 +76,27 @@ function generatorRunning(): boolean {
 /** Visible cursors at the last check: hiding one leaves its image behind. */
 let visibleCursors = 0;
 
+/** Screen distance in pixels under which a gliding cursor counts as arrived. */
+const ARRIVED = 0.01;
+
+/**
+ * Is the cursor still gliding to its target? Core sets `_updatePosition` on
+ * every frame, so that alone would keep the gate open while a cursor is shown.
+ */
+function cursorGliding(cursor: any, stage: any): boolean {
+  if (!cursor._updatePosition) return false;
+  if (!cursor.target) return true; // cannot tell → render
+  const to = stage.worldTransform.apply(cursor.target);
+  return Math.hypot(to.x - cursor.position.x, to.y - cursor.position.y) > ARRIVED;
+}
+
 function cursorsMoving(c: any): boolean {
   let visible = 0;
   let moving = false;
   for (const cursor of c.controls?.cursors?.children ?? []) {
     if (!cursor?.visible) continue;
     visible++;
-    if (cursor._updatePosition === true) moving = true;
+    if (cursorGliding(cursor, c.stage)) moving = true;
   }
   const changed = visible !== visibleCursors;
   visibleCursors = visible;
@@ -92,15 +106,19 @@ function cursorsMoving(c: any): boolean {
 /** `isAnimated` covers vision modes; lights without it name an animation type. */
 const sourceAnimated = (s: any) => s.active && (s.isAnimated ?? s.animation?.type);
 
-function turnMarkerMoving(marker: any): boolean {
-  if (!marker.visible) return false;
+/** `canvas.tokens.turnMarkers` holds the tokens that have a marker. */
+function turnMarkerMoving({ turnMarker: marker }: any): boolean {
+  if (!marker?.visible) return false;
   const { spin, pulse } = marker.animation ?? {};
   return Boolean(spin || pulse?.speed || isPlaying(marker.mesh?.sourceElement));
 }
 
-/** Search the display tree for shakes, hover fades and animated filters. */
+/**
+ * Search the display tree for shakes, hover fades and animated filters. Hidden
+ * branches are skipped: a roof hidden mid-hover never finishes its fade.
+ */
 function treeMoving(node: any, filtersAnimate: boolean, depth = 0): boolean {
-  if (!node || depth > MAX_DEPTH) return false;
+  if (!node || depth > MAX_DEPTH || node.visible === false) return false;
   if (node[SHAKE]?.active) return true;
   const fade = node._hoverFadeState;
   if (fade && (fade.fading || fade.faded !== fade.hovered)) return true;

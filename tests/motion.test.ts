@@ -118,13 +118,13 @@ describe('continuousActive', () => {
     const nest = (depth: number, filter: unknown): Record<string, unknown> =>
       depth === 0 ? { filters: [filter] } : { children: [null, nest(depth - 1, filter)] };
 
-    it.each([0, 1, 4])('is true for an animated filter %i levels down', (depth) => {
+    it.each([0, 1, 5])('is true for an animated filter %i levels down', (depth) => {
       canvas.stage = nest(depth, { animated: true });
       expect(continuousActive()).toBe(true);
     });
 
-    it('stops looking five levels down', () => {
-      canvas.stage = nest(5, { animated: true });
+    it('stops looking six levels down', () => {
+      canvas.stage = nest(6, { animated: true });
       expect(continuousActive()).toBe(false);
     });
 
@@ -159,8 +159,9 @@ describe('continuousActive', () => {
     [false, 'is hidden', { visible: false, animation: { spin: 1 } }],
     [false, 'stands still', { visible: true, animation: { spin: 0, pulse: { speed: 0 } } }],
     [false, 'has no animation or mesh', { visible: true }],
+    [false, 'is not drawn yet', null],
   ])('is %s for a turn marker that %s', (moving, _name, marker) => {
-    canvas.tokens = { turnMarkers: new Set([marker]) };
+    canvas.tokens = { turnMarkers: new Set([{ turnMarker: marker }]) };
     expect(continuousActive()).toBe(moving);
   });
 
@@ -181,10 +182,30 @@ describe('continuousActive', () => {
       canvas.controls = { cursors: { children } };
     };
 
-    it('count while they move', () => {
-      show({ visible: true, _updatePosition: true });
+    /** A cursor at (10, 10) heading for a world point that maps to (x, y) on screen. */
+    const heading = (x: number, y: number) => ({
+      visible: true,
+      _updatePosition: true,
+      position: { x: 10, y: 10 },
+      target: { x: x - 5, y: y - 5 },
+    });
+
+    beforeEach(() => {
+      canvas.stage.worldTransform = {
+        apply: (p: { x: number; y: number }) => ({ x: p.x + 5, y: p.y + 5 }),
+      };
+    });
+
+    it.each([
+      [true, 'glides right', heading(10.5, 10)],
+      [true, 'glides up', heading(10, 9.5)],
+      [false, 'has arrived', heading(10.005, 10)],
+      [false, 'has no update pending', { ...heading(50, 50), _updatePosition: false }],
+      [true, 'has an unknown target', { visible: true, _updatePosition: true }],
+    ])('keep it %s for a cursor that %s', (moving, _name, cursor) => {
+      show(cursor);
       continuousActive();
-      expect(continuousActive()).toBe(true);
+      expect(continuousActive()).toBe(moving);
     });
 
     it('count once when they appear or disappear, then rest', () => {
@@ -206,6 +227,12 @@ describe('continuousActive', () => {
     canvas.stage = { children: [{ [SHAKE]: shake }] };
     expect(continuousActive()).toBe(true);
     shake.active = false;
+    expect(continuousActive()).toBe(false);
+  });
+
+  it('ignores what a hidden branch contains', () => {
+    const _hoverFadeState = { hovered: true, faded: false, fading: false };
+    canvas.stage = { children: [{ visible: false, children: [{ _hoverFadeState }] }] };
     expect(continuousActive()).toBe(false);
   });
 

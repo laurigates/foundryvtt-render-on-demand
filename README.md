@@ -2,7 +2,7 @@
 
 Skip the main-screen render when nothing visual changed — a render-on-demand idle
 optimization for [FoundryVTT](https://foundryvtt.com/). v13/v14 compatible
-(`minimum: 13`, verified on v14.364; the render mechanism is unchanged across both
+(`minimum: 13`, verified on v14.369; the render mechanism is unchanged across both
 — v14 still bundles PIXI 7.4.3 and the same `autoStart` per-frame draw).
 
 > ⚠️ **Experimental prototype.** The mechanism is proven and measured in a
@@ -130,9 +130,8 @@ frames, and core Foundry has no idle/blur render gate.
   expect little gain during combat.
 - Some checks read private Foundry fields (names starting with `_`) because core
   has no public signal. Recheck `src/motion.ts` on each new Foundry build.
-- The video / weather / animated-filter branches of `continuousActive()` are coded
-  conservatively but have not yet been exercised against a wide range of real
-  scenes. Verify in a scene that uses them before relying on the gate there.
+- A shake on something nested deeper than a token or tile mesh, such as a token's
+  resource bars, is not detected and freezes.
 - Not yet tested across the full breadth of game systems and modules. Treat as a
   prototype.
 
