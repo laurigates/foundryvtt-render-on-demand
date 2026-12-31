@@ -1,6 +1,6 @@
 # Render on Demand (`render-on-demand`)
 
-A FoundryVTT v13 module (settings + lifecycle hooks), built with Vite + TypeScript. See ADR-0001 for the toolchain.
+A FoundryVTT v13/v14 module (settings + lifecycle hooks), built with Vite + TypeScript. See ADR-0001 for the toolchain.
 
 ## Layout
 
@@ -8,6 +8,8 @@ A FoundryVTT v13 module (settings + lifecycle hooks), built with Vite + TypeScri
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `module.json`                 | The manifest. `id` = `render-on-demand` and MUST match the install folder + zip name. release-please bumps `$.version` in lockstep with `package.json`. |
 | `src/module.ts`               | ESM entry (`esmodules`). Registers hooks; built to `dist/render-on-demand.mjs` by Vite.                                                                 |
+| `src/gate.ts`                 | Wraps `renderer.render` and requests frames from render flags, hooks and input.                                                                         |
+| `src/motion.ts`               | Everything that moves without setting a render flag. Add new motion sources here.                                                                       |
 | `src/settings.ts`             | `game.settings` registration (called from `init`).                                                                                                      |
 | `src/constants.ts`            | `MODULE_ID` / `MODULE_TITLE` — the single source for the id.                                                                                            |
 | `src/foundry-shims.d.ts`      | Loose ambient types for the Foundry globals. Keep `tsc` green; verify the real API before trusting a shape.                                             |

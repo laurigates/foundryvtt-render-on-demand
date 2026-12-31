@@ -2,7 +2,7 @@
 
 Skip the main-screen render when nothing visual changed — a render-on-demand idle
 optimization for [FoundryVTT](https://foundryvtt.com/). v13/v14 compatible
-(`minimum: 13`, verified on v14.364; the render mechanism is unchanged across both
+(`minimum: 13`, verified on v14.369; the render mechanism is unchanged across both
 — v14 still bundles PIXI 7.4.3 and the same `autoStart` per-frame draw).
 
 > ⚠️ **Experimental prototype.** The mechanism is proven and measured in a
@@ -59,13 +59,20 @@ continuous GPU/CPU work (fans/battery/heat) while nothing happens.
   — a conservative correctness margin so a single missed signal degrades to
   "rendered a few extra frames", not "frozen canvas".
 
-`continuousActive()` is the safety predicate — it returns true (keep rendering) for
-any legitimate ongoing motion that does **not** go through the render-flag system:
-active `CanvasAnimation`s (movement, fades, pings, ring pulses, darkness
-transitions), playing video meshes, **genuinely** animated light/vision sources
-(checks each source's `animation.type` — _not_ the always-on `animateLightSources`
-boolean, which would defeat the gate), weather particle systems, and live animated
-filters (outside photosensitive mode).
+`continuousActive()` ([`src/motion.ts`](src/motion.ts)) is the safety predicate. It
+returns true (keep rendering) for ongoing motion that does **not** go through the
+render-flag system:
+
+- every running `CanvasAnimation`, named or not (movement, fades, pings, scrolling
+  text, darkness transitions), and `CanvasShakeEffect`
+- scene transitions, v14 `VFXEffect`s and particle generators
+- playing video, weather, animated filters, and light or vision sources that
+  animate (checked per source, because `animateLightSources` is always true)
+- the arrows around your own targets, combat turn markers, animated token ring
+  effects, other users' cursors, token drag previews and roof hover fades
+
+When motion ends, `settleFrames` more frames are drawn so that its last state
+reaches the screen.
 
 No `libWrapper` dependency — a plain instance wrap + ticker latch + hooks keeps the
 moving parts minimal.
@@ -118,9 +125,13 @@ frames, and core Foundry has no idle/blur render gate.
   appear frozen until the next interaction. `settleFrames` makes a _single_ miss a
   cosmetic stutter rather than a freeze; a _systematic_ miss for some subsystem is a
   real bug — please report it.
-- The video / weather / animated-filter branches of `continuousActive()` are coded
-  conservatively but have not yet been exercised against a wide range of real
-  scenes. Verify in a scene that uses them before relying on the gate there.
+- **Less is saved while something animates by design.** A targeted token or an
+  animated turn marker keeps the canvas rendering for as long as it is shown, so
+  expect little gain during combat.
+- Some checks read private Foundry fields (names starting with `_`) because core
+  has no public signal. Recheck `src/motion.ts` on each new Foundry build.
+- A shake on something nested deeper than a token or tile mesh, such as a token's
+  resource bars, is not detected and freezes.
 - Not yet tested across the full breadth of game systems and modules. Treat as a
   prototype.
 

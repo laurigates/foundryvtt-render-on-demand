@@ -1,5 +1,6 @@
 import { MODULE_ID, MODULE_TITLE } from './constants';
 import { installGate, registerRenderHooks, rod, uninstallGate } from './gate';
+import { watchPlayback } from './motion';
 import { registerSettings } from './settings';
 
 /** Namespaced console logger so module messages are easy to filter. */
@@ -13,6 +14,7 @@ Hooks.once('init', () => {
   log(`Initializing ${MODULE_ID}`);
   registerSettings();
   registerRenderHooks();
+  watchPlayback();
   (window as unknown as { __rod: typeof rod }).__rod = rod;
 });
 

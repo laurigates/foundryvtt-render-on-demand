@@ -1,15 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  continuousActive,
-  installGate,
-  registerRenderHooks,
-  rod,
-  uninstallGate,
-} from '../src/gate';
+import { installGate, registerRenderHooks, rod, uninstallGate } from '../src/gate';
 import { fire, staticCanvas, stubHooks } from './helpers';
 
 const HIGH = 25;
-const INTERACTIONS = ['pointermove', 'pointerdown', 'pointerup', 'wheel'];
+const INTERACTIONS = ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'webglcontextrestored'];
 
 let canvas: ReturnType<typeof staticCanvas>['canvas'];
 let draw: ReturnType<typeof staticCanvas>['draw'];
@@ -60,119 +54,6 @@ describe('requestRender', () => {
   });
 });
 
-describe('continuousActive', () => {
-  it('is false for a static scene', () => {
-    expect(continuousActive()).toBe(false);
-  });
-
-  it('is false when the optional canvas parts are missing', () => {
-    vi.stubGlobal('foundry', {});
-    vi.stubGlobal('canvas', { ready: true });
-    expect(continuousActive()).toBe(false);
-  });
-
-  it('is true while the canvas is missing or not ready', () => {
-    canvas.ready = false;
-    expect(continuousActive()).toBe(true);
-    vi.stubGlobal('canvas', null);
-    expect(continuousActive()).toBe(true);
-  });
-
-  it('is true when inspecting the canvas throws', () => {
-    canvas.effects = {
-      animateLightSources: true,
-      allSources: () => {
-        throw new Error('changed API');
-      },
-    };
-    expect(continuousActive()).toBe(true);
-  });
-
-  it('is true while a CanvasAnimation runs', () => {
-    animations['Token.abc.animate'] = {};
-    expect(continuousActive()).toBe(true);
-  });
-
-  it('is true only while a video mesh plays', () => {
-    canvas.primary.videoMeshes = new Set([null, {}, { sourceElement: { paused: true } }]);
-    expect(continuousActive()).toBe(false);
-    canvas.primary.videoMeshes.add({ sourceElement: { paused: false } });
-    expect(continuousActive()).toBe(true);
-  });
-
-  describe.each([
-    ['light', 'animateLightSources'],
-    ['vision', 'animateVisionSources'],
-  ])('%s sources', (kind, flag) => {
-    const withSources = (sources: unknown[], enabled = true) => {
-      canvas.effects = {
-        [flag]: enabled,
-        allSources: () => (kind === 'light' ? sources : []),
-        visionSources: new Map(kind === 'vision' ? sources.map((s, i) => [String(i), s]) : []),
-      };
-    };
-
-    it('is true for an active source with an animation type', () => {
-      withSources([{ active: true, animation: { type: 'torch' } }]);
-      expect(continuousActive()).toBe(true);
-    });
-
-    it('ignores inactive, unanimated and missing sources', () => {
-      withSources([
-        null,
-        { active: false, animation: { type: 'torch' } },
-        { active: true, animation: { type: null } },
-        { active: true },
-      ]);
-      expect(continuousActive()).toBe(false);
-    });
-
-    it('ignores animated sources while the canvas has that animation off', () => {
-      withSources([{ active: true, animation: { type: 'torch' } }], false);
-      expect(continuousActive()).toBe(false);
-    });
-  });
-
-  it('is false when effects offers no allSources function', () => {
-    canvas.effects = { animateLightSources: true };
-    expect(continuousActive()).toBe(false);
-  });
-
-  it('is true while weather effects are present', () => {
-    canvas.weather = { weatherEffects: { children: [{}] } };
-    expect(continuousActive()).toBe(true);
-    canvas.weather = { weatherEffects: {} };
-    expect(continuousActive()).toBe(false);
-  });
-
-  describe('animated filters', () => {
-    /** A stage whose only filter sits `depth` levels below it. */
-    const nest = (depth: number, filter: unknown): Record<string, unknown> =>
-      depth === 0 ? { filters: [filter] } : { children: [null, nest(depth - 1, filter)] };
-
-    it.each([0, 1, 4])('is true for an animated filter %i levels down', (depth) => {
-      canvas.stage = nest(depth, { animated: true });
-      expect(continuousActive()).toBe(true);
-    });
-
-    it('stops looking five levels down', () => {
-      canvas.stage = nest(5, { animated: true });
-      expect(continuousActive()).toBe(false);
-    });
-
-    it('ignores filters that are not animated', () => {
-      canvas.stage = { filters: [null, {}, { animated: false }], children: [] };
-      expect(continuousActive()).toBe(false);
-    });
-
-    it('is false in photosensitive mode, where those animations are off', () => {
-      canvas.stage = nest(0, { animated: true });
-      canvas.photosensitiveMode = true;
-      expect(continuousActive()).toBe(false);
-    });
-  });
-});
-
 describe('the installed gate', () => {
   it('skips the main pass of a static scene', () => {
     installSettled();
@@ -200,6 +81,52 @@ describe('the installed gate', () => {
     render();
     expect(draw).toHaveBeenCalledTimes(2);
     expect(rod.frameCountdown).toBe(0);
+  });
+
+  it('settles after motion ends, so its last state reaches the screen', () => {
+    installSettled();
+    animations.walk = {};
+    render();
+    delete animations.walk;
+    for (let i = 0; i < 5; i++) render();
+    expect(rod.stats).toMatchObject({ rendered: 4, skipped: 2 });
+  });
+
+  it('notices motion that ends while requested frames are still being drawn', () => {
+    installSettled();
+    animations.walk = {};
+    rod.frameCountdown = 1;
+    render();
+    delete animations.walk;
+    render();
+    expect(rod.stats.rendered).toBe(2);
+  });
+
+  it('draws one last frame after motion even with settleFrames at 0', () => {
+    installSettled();
+    rod.settleFrames = 0;
+    animations.walk = {};
+    render();
+    delete animations.walk;
+    render();
+    render();
+    expect(rod.stats).toMatchObject({ rendered: 2, skipped: 1 });
+  });
+
+  it('starts watching the scene transition, which waits for a render', async () => {
+    let finish = () => {};
+    canvas.transition = {
+      run: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    };
+    installSettled();
+    const done = (canvas.transition as any).run();
+    render();
+    expect(rod.stats.rendered).toBe(1);
+    finish();
+    await done;
   });
 
   it.each([
