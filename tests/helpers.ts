@@ -45,6 +45,9 @@ export function staticCanvas() {
       INTERFACE: new Set<unknown>(),
       PERCEPTION: new Set<unknown>(),
     } as Record<string, Set<unknown> | undefined> | null,
+    tokens: null as Record<string, unknown> | null,
+    controls: null as Record<string, unknown> | null,
+    transition: null as Record<string, unknown> | null,
     app: {
       renderer: { render: draw as ((...args: unknown[]) => unknown) & Record<string, unknown> },
       ticker: { add: vi.fn(), remove: vi.fn() },

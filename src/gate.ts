@@ -13,6 +13,7 @@
 // wheel listeners + refresh hooks cover interaction. No libWrapper dependency.
 
 import { MODULE_TITLE } from './constants';
+import { continuousActive, watchPlayback } from './motion';
 
 interface RodController {
   enabled: boolean;
@@ -27,6 +28,10 @@ interface RodController {
   _view?: (EventTarget & { removeEventListener?: unknown }) | null;
   _onInteract?: (() => void) | null;
 }
+
+/** Canvas-element events that call for a render: input, and a restored WebGL
+ * context, which starts out blank. */
+const VIEW_EVENTS = ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'webglcontextrestored'];
 
 /** Single source of runtime state, exposed on `window.__rod` for console A/B. */
 export const rod: RodController = {
@@ -45,83 +50,15 @@ export const rod: RodController = {
   },
 };
 
-/**
- * MUST return true for any legitimate ongoing motion, or that subsystem freezes.
- * Conservative: render when unsure.
- */
-export function continuousActive(): boolean {
-  try {
-    const c = canvas;
-    if (!c?.ready) return true;
-
-    // 1. Any active CanvasAnimation: token/movement, fades, pings, ring pulses,
-    //    darkness transitions, chat-bubble fades. The single broadest signal.
-    const CanvasAnimation = foundry?.canvas?.animation?.CanvasAnimation;
-    if (CanvasAnimation?.animations && Object.keys(CanvasAnimation.animations).length > 0) {
-      return true;
-    }
-
-    // 2. A playing (un-paused) video mesh — texture updates every frame.
-    const vids = c.primary?.videoMeshes;
-    if (vids?.size) {
-      for (const m of vids) {
-        if (m?.sourceElement && m.sourceElement.paused === false) return true;
-      }
-    }
-
-    // 3. Genuinely animated light/vision sources. NOTE: `animateLightSources` /
-    //    `animateVisionSources` are always-on booleans (true by default), so we
-    //    must check for a real per-source `animation.type`, not the flag — else
-    //    the gate would never fire on a static scene.
-    const fx = c.effects;
-    if (fx) {
-      if (fx.animateLightSources && typeof fx.allSources === 'function') {
-        for (const s of fx.allSources()) {
-          if (s?.active && s.animation?.type) return true;
-        }
-      }
-      if (fx.animateVisionSources && fx.visionSources?.size) {
-        for (const s of fx.visionSources.values()) {
-          if (s?.active && s.animation?.type) return true;
-        }
-      }
-    }
-
-    // 4. Weather effects present (rain/snow/fog particle systems self-animate).
-    const we = c.weather?.weatherEffects;
-    if (we?.children?.length > 0) return true;
-
-    // 5. A live animated filter anywhere on the main display tree (glow/outline
-    //    pulses). Skipped under photosensitive mode (those animations are off).
-    if (!c.photosensitiveMode && anyAnimatedFilter(c.stage)) return true;
-
-    return false;
-  } catch (_e) {
-    return true; // on any error, fail safe → render
-  }
-}
-
-/** Shallow-ish scan for an attached filter flagged `.animated === true`. */
-function anyAnimatedFilter(root: any, depth = 0): boolean {
-  if (!root || depth > 4) return false;
-  const filters = root.filters;
-  if (filters?.length) {
-    for (const f of filters) if (f?.animated === true) return true;
-  }
-  const children = root.children;
-  if (children?.length) {
-    for (const ch of children) if (anyAnimatedFilter(ch, depth + 1)) return true;
-  }
-  return false;
-}
-
 /** Wrap the instance method renderer.render with the gate. Idempotent. */
 export function installGate(): void {
   if (rod.installed) return;
   const renderer = canvas?.app?.renderer;
   if (!renderer) return;
 
+  watchPlayback();
   const original = renderer.render.bind(renderer);
+  let wasMoving = false;
 
   const gated = function (this: unknown, displayObject: unknown, options?: any) {
     const isMainPass =
@@ -129,9 +66,15 @@ export function installGate(): void {
       displayObject === canvas.stage && // main screen pass only
       !options?.renderTexture; //          never gate off-screen RT renders
 
-    if (isMainPass && rod.frameCountdown <= 0 && !continuousActive()) {
-      rod.stats.skipped++;
-      return; // skip the draw
+    if (isMainPass) {
+      // When motion ends, its last state (or its removal) is not on screen yet.
+      const moving = continuousActive();
+      if (wasMoving && !moving) rod.requestRender(Math.max(rod.settleFrames, 1));
+      wasMoving = moving;
+      if (!moving && rod.frameCountdown <= 0) {
+        rod.stats.skipped++;
+        return; // skip the draw
+      }
     }
     if (isMainPass && rod.frameCountdown > 0) rod.frameCountdown--;
     if (isMainPass) rod.stats.rendered++;
@@ -161,7 +104,7 @@ export function installGate(): void {
   const view = canvas.app.view;
   if (view?.addEventListener) {
     const onInteract = () => rod.requestRender();
-    for (const ev of ['pointermove', 'pointerdown', 'pointerup', 'wheel']) {
+    for (const ev of VIEW_EVENTS) {
       view.addEventListener(ev, onInteract, { passive: true });
     }
     rod._view = view;
@@ -181,7 +124,7 @@ export function uninstallGate(): void {
     if (renderer?.render?.__rod_original) renderer.render = renderer.render.__rod_original;
     if (rod._latch && canvas?.app?.ticker) canvas.app.ticker.remove(rod._latch);
     if (rod._view && rod._onInteract) {
-      for (const ev of ['pointermove', 'pointerdown', 'pointerup', 'wheel']) {
+      for (const ev of VIEW_EVENTS) {
         (rod._view as EventTarget).removeEventListener(
           ev,
           rod._onInteract as () => void,
