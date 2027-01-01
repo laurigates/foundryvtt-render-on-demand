@@ -57,6 +57,15 @@ describe('init', () => {
     expect(log).toHaveBeenCalledWith('Render on Demand |', 'Initializing render-on-demand');
   });
 
+  it('watches VFX from the start, before any canvas exists', () => {
+    const play = () => {};
+    class VFXEffect {}
+    Object.assign(VFXEffect.prototype, { play });
+    vi.stubGlobal('foundry', { canvas: { vfx: { VFXEffect } } });
+    fire(once, 'init');
+    expect((VFXEffect.prototype as any).play).not.toBe(play);
+  });
+
   it('starts enabled, settling three frames, with zeroed stats', () => {
     expect(rod).toMatchObject({
       enabled: true,
